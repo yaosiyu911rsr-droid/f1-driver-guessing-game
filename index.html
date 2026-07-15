@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>F1 Driver Guessing Game</title>
+<style>
+  :root {
+    --f1-red: #e10600;
+    --f1-dark: #15151e;
+    --f1-gray: #38383f;
+    --f1-light: #f5f5f5;
+    --f1-white: #ffffff;
+    --correct: #2ecc71;
+    --partial: #f39c12;
+    --wrong: #e74c3c;
+    --bg: #1a1a2e;
+    --card: #1e1e32;
+    --border: #2a2a40;
+    --text: #e0e0e0;
+    --text-secondary: #a0a0b0;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .container {
+    max-width: 900px;
+    width: 100%;
+    padding: 16px;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    padding: 20px 0;
+  }
+  .header h1 {
+    font-size: 2rem;
+    font-weight: 900;
+    letter-spacing: -0.5px;
+    background: linear-gradient(135deg, var(--f1-red), #ff4444);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .header .subtitle {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    margin-top: 4px;
+  }
+
+  /* Mode Selector */
+  .mode-selector {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 20px;
+  }
+  .mode-btn {
+    padding: 8px 18px;
+    border: 2px solid var(--border);
+    border-radius: 24px;
+    background: var(--card);
+    color: var(--text);
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .mode-btn:hover {
+    border-color: var(--f1-red);
+    background: #2a1a1a;
+  }
+  .mode-btn.active {
+    background: var(--f1-red);
+    border-color: var(--f1-red);
+    color: white;
+  }
+
+  /* Game Board */
+  .game-board {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 16px;
+  }
+
+  /* Guess Row */
+  .guess-row {
+    display: grid;
+    grid-template-columns: 1.6fr 0.8fr 0.9fr 0.9fr 0.9fr 1.1fr 1fr;
+    gap: 3px;
+    align-items: stretch;
+    min-height: 48px;
+  }
+  .guess-row.header-row {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    min-height: auto;
+    margin-bottom: 2px;
+  }
+  .guess-row.header-row .cell {
+    background: transparent;
+    padding: 4px 6px;
+    display: flex;
+    align-items: flex-end;
+  }
+
+  .cell {
+    background: var(--card);
+    border-radius: 6px;
+    padding: 8px 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    font-weight: 500;
+    text-align: center;
+    border: 1px solid var(--border);
+    transition: all 0.3s;
+  }
+  .cell.name-cell { justify-content: flex-start; padding-left: 10px; font-weight: 600; }
+  .cell.correct { background: #1a3a1a; border-color: var(--correct); color: var(--correct); }
+  .cell.partial { background: #3a2a10; border-color: var(--partial); color: var(--partial); }
+  .cell.wrong { background: #3a1a1a; border-color: var(--wrong); color: var(--wrong); }
+  .cell .arrow { margin-left: 3px; font-size: 0.9rem; }
+  .cell.placeholder {
+    background: rgba(255,255,255,0.02);
+    border: 1px dashed rgba(255,255,255,0.1);
+    color: rgba(255,255,255,0.15);
+  }
+
+  .nationality-flag {
+    font-size: 1.2rem;
+    margin-right: 4px;
+  }
+
+  /* Input Area */
+  .input-area {
+    position: relative;
+    margin-bottom: 16px;
+  }
+  .input-row {
+    display: flex;
+    gap: 8px;
+  }
+  .driver-input {
+    flex: 1;
+    padding: 12px 16px;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    background: var(--card);
+    color: var(--text);
+    font-size: 1rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .driver-input:focus {
+    border-color: var(--f1-red);
+  }
+  .driver-input::placeholder {
+    color: var(--text-secondary);
+  }
+  .submit-btn {
+    padding: 12px 28px;
+    border: none;
+    border-radius: 8px;
+    background: var(--f1-red);
+    color: white;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+  }
+  .submit-btn:hover { background: #c70500; }
+  .submit-btn:active { transform: scale(0.97); }
+  .submit-btn:disabled {
+    background: var(--f1-gray);
+    cursor: not-allowed;
+  }
+  .give-up-btn {
+    padding: 10px 20px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .give-up-btn:hover {
+    border-color: var(--wrong);
+    color: var(--wrong);
+  }
+  .input-hint {
+    text-align: center;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    margin-top: 6px;
+  }
+
+  /* Autocomplete Dropdown */
+  .autocomplete-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 0 0 8px 8px;
+    max-height: 260px;
+    overflow-y: auto;
+    z-index: 100;
+    display: none;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  }
+  .autocomplete-dropdown.visible { display: block; }
+  .autocomplete-item {
+    padding: 10px 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: background 0.15s;
+  }
+  .autocomplete-item:hover, .autocomplete-item.active {
+    background: rgba(225,6,0,0.15);
+  }
+  .autocomplete-item .driver-name {
+    font-weight: 600;
+    flex: 1;
+  }
+  .autocomplete-item .driver-meta {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+  }
+  .autocomplete-item .flag {
+    font-size: 1.1rem;
+  }
+  .autocomplete-item.used {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .autocomplete-item.used:hover { background: transparent; }
+
+  /* Game Status */
+  .game-status {
+    text-align: center;
+    margin-bottom: 12px;
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+  }
+  .game-status .remaining {
+    color: var(--f1-red);
+    font-weight: 700;
+  }
+
+  /* Result Overlay */
+  .result-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 200;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+  }
+  .result-overlay.visible { display: flex; }
+  .result-card {
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    padding: 32px;
+    text-align: center;
+    max-width: 420px;
+    width: 90%;
+  }
+  .result-card h2 {
+    font-size: 1.8rem;
+    margin-bottom: 8px;
+  }
+  .result-card .win { color: var(--correct); }
+  .result-card .lose { color: var(--wrong); }
+  .result-card .answer {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--f1-red);
+    margin: 12px 0;
+  }
+  .result-card .answer-details {
+    text-align: left;
+    margin: 16px 0;
+    font-size: 0.9rem;
+    line-height: 1.8;
+  }
+  .result-card .answer-details span {
+    font-weight: 600;
+  }
+  .play-again-btn {
+    padding: 12px 32px;
+    border: none;
+    border-radius: 8px;
+    background: var(--f1-red);
+    color: white;
+    font-size: 1.1rem;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 16px;
+    transition: background 0.2s;
+  }
+  .play-again-btn:hover { background: #c70500; }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .legend-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+  }
+  .legend-dot.green { background: var(--correct); }
+  .legend-dot.yellow { background: var(--partial); }
+  .legend-dot.red { background: var(--wrong); }
+
+  /* Stats Bar */
+  .stats-bar {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+    font-size: 0.8rem;
+  }
+  .stat-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 14px;
+    text-align: center;
+  }
+  .stat-value {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--f1-red);
+  }
+  .stat-label {
+    color: var(--text-secondary);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .guess-row {
+      grid-template-columns: 1.4fr 0.7fr 0.8fr 0.8fr 0.8fr 1fr 0.9fr;
+      font-size: 0.72rem;
+      gap: 2px;
+    }
+    .cell { padding: 6px 3px; font-size: 0.72rem; }
+    .guess-row.header-row { font-size: 0.6rem; }
+    .mode-btn { padding: 6px 12px; font-size: 0.75rem; }
+    .header h1 { font-size: 1.5rem; }
+  }
+  @media (max-width: 500px) {
+    .guess-row {
+      grid-template-columns: 1.2fr 0.6fr 0.7fr 0.7fr 0.7fr 0.9fr 0.8fr;
+      font-size: 0.62rem;
+      gap: 1px;
+    }
+    .cell { padding: 4px 2px; font-size: 0.62rem; border-radius: 3px; }
+    .guess-row.header-row { font-size: 0.55rem; }
+    .cell.name-cell { padding-left: 4px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1>🏎️ F1 Driver Guessing Game</h1>
+    <div class="subtitle">Guess the hidden Formula 1 driver in 8 tries or less · Data updated through July 15, 2026</div>
+  </div>
+
+  <!-- Mode Selector -->
+  <div class="mode-selector" id="modeSelector">
+    <button class="mode-btn active" data-mode="all">🌍 All Drivers</button>
+    <button class="mode-btn" data-mode="2000s">📅 2000s & Later</button>
+    <button class="mode-btn" data-mode="1970s">📅 1970s & Later</button>
+    <button class="mode-btn" data-mode="winners">🏆 Race Winners Only</button>
+  </div>
+
+  <!-- Stats Bar -->
+  <div class="stats-bar">
+    <div class="stat-item">
+      <div class="stat-value" id="statPlayed">0</div>
+      <div class="stat-label">Played</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-value" id="statWin">0</div>
+      <div class="stat-label">Wins</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-value" id="statStreak">0</div>
+      <div class="stat-label">Streak</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-value" id="statAvg">-</div>
+      <div class="stat-label">Avg Guesses</div>
+    </div>
+  </div>
+
+  <!-- Game Status -->
+  <div class="game-status" id="gameStatus">
+    Guesses remaining: <span class="remaining">8</span>
+  </div>
+
+  <!-- Game Board -->
+  <div class="game-board" id="gameBoard">
+    <div class="guess-row header-row">
+      <div class="cell">Driver</div>
+      <div class="cell">Age</div>
+      <div class="cell">Active</div>
+      <div class="cell">WDC</div>
+      <div class="cell">Wins</div>
+      <div class="cell">Nationality</div>
+      <div class="cell">Entries</div>
+    </div>
+    <!-- Guess rows will be inserted here -->
+  </div>
+
+  <!-- Input Area -->
+  <div class="input-area" id="inputArea">
+    <div class="input-row">
+      <input type="text" class="driver-input" id="driverInput"
+             placeholder="Search driver name..." autocomplete="off" disabled>
+      <button class="submit-btn" id="submitBtn" disabled>Guess</button>
+    </div>
+    <div class="autocomplete-dropdown" id="autocompleteDropdown"></div>
+    <div class="input-hint" id="inputHint">💡 Type to search, or click the input to browse all drivers. Use ↑↓ arrows to navigate, Enter to select.</div>
+  </div>
+
+  <!-- Legend -->
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot green"></div> Exact match</div>
+    <div class="legend-item"><div class="legend-dot yellow"></div> Partial match / Close</div>
+    <div class="legend-item"><div class="legend-dot red"></div> No match</div>
+    <div class="legend-item">↑↓ Direction indicator</div>
+  </div>
+</div>
+
+<!-- Result Overlay -->
+<div class="result-overlay" id="resultOverlay">
+  <div class="result-card" id="resultCard"></div>
+</div>
+
+<script>
+// ============================================================
+// F1 Driver Database — Top 28 per season, all eras
+// ============================================================
+const ALL_DRIVERS = [
+  // ===== 2025 Active Drivers =====
+  {name:"Max Verstappen", nationality:"Dutch", dob:"1997-09-30", active:true, wdc:4, wins:71, entries:242},
+  {name:"Liam Lawson", nationality:"New Zealander", dob:"2002-02-11", active:true, wdc:0, wins:0, entries:44},
+  {name:"Lando Norris", nationality:"British", dob:"1999-11-13", active:true, wdc:1, wins:11, entries:160},
+  {name:"Oscar Piastri", nationality:"Australian", dob:"2001-04-06", active:true, wdc:0, wins:9, entries:78},
+  {name:"Charles Leclerc", nationality:"Monegasque", dob:"1997-10-16", active:true, wdc:0, wins:9, entries:180},
+  {name:"Lewis Hamilton", nationality:"British", dob:"1985-01-07", active:true, wdc:7, wins:106, entries:389},
+  {name:"George Russell", nationality:"British", dob:"1998-02-15", active:true, wdc:0, wins:7, entries:161},
+  {name:"Andrea Kimi Antonelli", nationality:"Italian", dob:"2006-08-25", active:true, wdc:0, wins:5, entries:33},
+  {name:"Fernando Alonso", nationality:"Spanish", dob:"1981-07-29", active:true, wdc:2, wins:32, entries:434},
+  {name:"Lance Stroll", nationality:"Canadian", dob:"1998-10-29", active:true, wdc:0, wins:0, entries:200},
+  {name:"Yuki Tsunoda", nationality:"Japanese", dob:"2000-05-11", active:false, wdc:0, wins:0, entries:111},
+  {name:"Isack Hadjar", nationality:"French", dob:"2004-09-28", active:true, wdc:0, wins:0, entries:33},
+  {name:"Pierre Gasly", nationality:"French", dob:"1996-02-07", active:true, wdc:0, wins:1, entries:186},
+  {name:"Jack Doohan", nationality:"Australian", dob:"2003-01-20", active:false, wdc:0, wins:0, entries:7},
+  {name:"Arvid Lindblad", nationality:"British", dob:"2007-08-08", active:true, wdc:0, wins:0, entries:8},
+  {name:"Esteban Ocon", nationality:"French", dob:"1996-09-17", active:true, wdc:0, wins:1, entries:189},
+  {name:"Oliver Bearman", nationality:"British", dob:"2005-05-08", active:true, wdc:0, wins:0, entries:34},
+  {name:"Alex Albon", nationality:"Thai", dob:"1996-03-23", active:true, wdc:0, wins:0, entries:136},
+  {name:"Carlos Sainz", nationality:"Spanish", dob:"1994-09-01", active:true, wdc:0, wins:4, entries:240},
+  {name:"Nico Hulkenberg", nationality:"German", dob:"1987-08-19", active:true, wdc:0, wins:0, entries:260},
+  {name:"Gabriel Bortoleto", nationality:"Brazilian", dob:"2004-10-14", active:true, wdc:0, wins:0, entries:32},
+
+  // ===== Recent / Notable F1 Drivers (2000s-2020s, top 28) =====
+  {name:"Sergio Perez", nationality:"Mexican", dob:"1990-01-26", active:true, wdc:0, wins:6, entries:290},
+  {name:"Valtteri Bottas", nationality:"Finnish", dob:"1989-08-28", active:true, wdc:0, wins:10, entries:256},
+  {name:"Daniel Ricciardo", nationality:"Australian", dob:"1989-07-01", active:false, wdc:0, wins:8, entries:257},
+  {name:"Kevin Magnussen", nationality:"Danish", dob:"1992-10-05", active:false, wdc:0, wins:0, entries:185},
+  {name:"Zhou Guanyu", nationality:"Chinese", dob:"1999-05-30", active:false, wdc:0, wins:0, entries:68},
+  {name:"Franco Colapinto", nationality:"Argentine", dob:"2003-05-27", active:true, wdc:0, wins:0, entries:36},
+  {name:"Logan Sargeant", nationality:"American", dob:"2000-12-31", active:false, wdc:0, wins:0, entries:36},
+  {name:"Nyck de Vries", nationality:"Dutch", dob:"1995-02-06", active:false, wdc:0, wins:0, entries:11},
+  {name:"Sebastian Vettel", nationality:"German", dob:"1987-07-03", active:false, wdc:4, wins:53, entries:299},
+  {name:"Kimi Raikkonen", nationality:"Finnish", dob:"1979-10-17", active:false, wdc:1, wins:21, entries:349},
+  {name:"Mick Schumacher", nationality:"German", dob:"1999-03-22", active:false, wdc:0, wins:0, entries:43},
+  {name:"Nicholas Latifi", nationality:"Canadian", dob:"1995-06-29", active:false, wdc:0, wins:0, entries:61},
+  {name:"Nikita Mazepin", nationality:"Russian", dob:"1999-03-02", active:false, wdc:0, wins:0, entries:22},
+  {name:"Antonio Giovinazzi", nationality:"Italian", dob:"1993-12-14", active:false, wdc:0, wins:0, entries:62},
+  {name:"Romain Grosjean", nationality:"French", dob:"1986-04-17", active:false, wdc:0, wins:0, entries:179},
+  {name:"Daniil Kvyat", nationality:"Russian", dob:"1994-04-26", active:false, wdc:0, wins:0, entries:110},
+  {name:"Robert Kubica", nationality:"Polish", dob:"1984-12-07", active:false, wdc:0, wins:1, entries:99},
+  {name:"Jenson Button", nationality:"British", dob:"1980-01-19", active:false, wdc:1, wins:15, entries:306},
+  {name:"Nico Rosberg", nationality:"German", dob:"1985-06-27", active:false, wdc:1, wins:23, entries:206},
+  {name:"Felipe Massa", nationality:"Brazilian", dob:"1981-04-25", active:false, wdc:0, wins:11, entries:269},
+  {name:"Mark Webber", nationality:"Australian", dob:"1976-08-27", active:false, wdc:0, wins:9, entries:215},
+  {name:"Rubens Barrichello", nationality:"Brazilian", dob:"1972-05-23", active:false, wdc:0, wins:11, entries:323},
+  {name:"Felipe Drugovich", nationality:"Brazilian", dob:"2000-05-23", active:false, wdc:0, wins:0, entries:0},
+  {name:"Pietro Fittipaldi", nationality:"Brazilian", dob:"1996-06-25", active:false, wdc:0, wins:0, entries:2},
+
+  // ===== 2010s-2020s Midfielders =====
+  {name:"Marcus Ericsson", nationality:"Swedish", dob:"1990-09-02", active:false, wdc:0, wins:0, entries:97},
+  {name:"Pascal Wehrlein", nationality:"German", dob:"1994-10-18", active:false, wdc:0, wins:0, entries:40},
+  {name:"Stoffel Vandoorne", nationality:"Belgian", dob:"1992-03-26", active:false, wdc:0, wins:0, entries:42},
+  {name:"Brendon Hartley", nationality:"New Zealander", dob:"1989-11-10", active:false, wdc:0, wins:0, entries:25},
+  {name:"Sergey Sirotkin", nationality:"Russian", dob:"1995-08-27", active:false, wdc:0, wins:0, entries:21},
+  {name:"Charles Pic", nationality:"French", dob:"1990-02-15", active:false, wdc:0, wins:0, entries:39},
+  {name:"Max Chilton", nationality:"British", dob:"1991-04-21", active:false, wdc:0, wins:0, entries:35},
+  {name:"Jolyon Palmer", nationality:"British", dob:"1991-01-20", active:false, wdc:0, wins:0, entries:37},
+  {name:"Rio Haryanto", nationality:"Indonesian", dob:"1993-01-22", active:false, wdc:0, wins:0, entries:12},
+  {name:"Esteban Gutierrez", nationality:"Mexican", dob:"1991-08-05", active:false, wdc:0, wins:0, entries:59},
+  {name:"Jean-Eric Vergne", nationality:"French", dob:"1990-04-25", active:false, wdc:0, wins:0, entries:58},
+  {name:"Jules Bianchi", nationality:"French", dob:"1989-08-03", active:false, wdc:0, wins:0, entries:34},
+  {name:"Giedo van der Garde", nationality:"Dutch", dob:"1985-04-25", active:false, wdc:0, wins:0, entries:19},
+  {name:"Paul di Resta", nationality:"British", dob:"1986-04-16", active:false, wdc:0, wins:0, entries:59},
+  {name:"Jerome d'Ambrosio", nationality:"Belgian", dob:"1985-12-27", active:false, wdc:0, wins:0, entries:20},
+  {name:"Vitantonio Liuzzi", nationality:"Italian", dob:"1980-08-06", active:false, wdc:0, wins:0, entries:80},
+  {name:"Adrian Sutil", nationality:"German", dob:"1983-01-11", active:false, wdc:0, wins:0, entries:128},
+  {name:"Heikki Kovalainen", nationality:"Finnish", dob:"1981-10-19", active:false, wdc:0, wins:1, entries:111},
+  {name:"Timo Glock", nationality:"German", dob:"1982-03-18", active:false, wdc:0, wins:0, entries:91},
+  {name:"Kamui Kobayashi", nationality:"Japanese", dob:"1986-09-13", active:false, wdc:0, wins:0, entries:75},
+  {name:"Pastor Maldonado", nationality:"Venezuelan", dob:"1985-03-09", active:false, wdc:0, wins:1, entries:95},
+  {name:"Bruno Senna", nationality:"Brazilian", dob:"1983-10-15", active:false, wdc:0, wins:0, entries:46},
+  {name:"Nico Hulkenberg", nationality:"German", dob:"1987-08-19", active:false, wdc:0, wins:0, entries:227},
+  {name:"Nico Rosberg", nationality:"German", dob:"1985-06-27", active:false, wdc:1, wins:23, entries:206},
+
+  // ===== 2000s Drivers =====
+  {name:"Michael Schumacher", nationality:"German", dob:"1969-01-03", active:false, wdc:7, wins:91, entries:306},
+  {name:"Juan Pablo Montoya", nationality:"Colombian", dob:"1975-09-20", active:false, wdc:0, wins:7, entries:94},
+  {name:"Ralf Schumacher", nationality:"German", dob:"1975-06-30", active:false, wdc:0, wins:6, entries:180},
+  {name:"David Coulthard", nationality:"British", dob:"1971-03-27", active:false, wdc:0, wins:13, entries:246},
+  {name:"Giancarlo Fisichella", nationality:"Italian", dob:"1973-01-14", active:false, wdc:0, wins:3, entries:229},
+  {name:"Jarno Trulli", nationality:"Italian", dob:"1974-07-13", active:false, wdc:0, wins:1, entries:252},
+  {name:"Nick Heidfeld", nationality:"German", dob:"1977-05-10", active:false, wdc:0, wins:0, entries:183},
+  {name:"Takuma Sato", nationality:"Japanese", dob:"1977-01-28", active:false, wdc:0, wins:0, entries:90},
+  {name:"Christian Klien", nationality:"Austrian", dob:"1983-02-07", active:false, wdc:0, wins:0, entries:49},
+  {name:"Felipe Massa", nationality:"Brazilian", dob:"1981-04-25", active:false, wdc:0, wins:11, entries:269},
+  {name:"Cristiano da Matta", nationality:"Brazilian", dob:"1973-09-19", active:false, wdc:0, wins:0, entries:28},
+  {name:"Olivier Panis", nationality:"French", dob:"1966-09-02", active:false, wdc:0, wins:1, entries:157},
+  {name:"Antonio Pizzonia", nationality:"Brazilian", dob:"1980-09-11", active:false, wdc:0, wins:0, entries:20},
+  {name:"Zsolt Baumgartner", nationality:"Hungarian", dob:"1981-01-01", active:false, wdc:0, wins:0, entries:20},
+  {name:"Giorgio Pantano", nationality:"Italian", dob:"1979-02-04", active:false, wdc:0, wins:0, entries:14},
+  {name:"Gianmaria Bruni", nationality:"Italian", dob:"1981-05-30", active:false, wdc:0, wins:0, entries:18},
+  {name:"Timo Glock", nationality:"German", dob:"1982-03-18", active:false, wdc:0, wins:0, entries:91},
+  {name:"Scott Speed", nationality:"American", dob:"1983-01-24", active:false, wdc:0, wins:0, entries:28},
+  {name:"Nelson Piquet Jr", nationality:"Brazilian", dob:"1985-07-25", active:false, wdc:0, wins:0, entries:28},
+  {name:"Sebastien Bourdais", nationality:"French", dob:"1979-02-28", active:false, wdc:0, wins:0, entries:27},
+  {name:"Kazuki Nakajima", nationality:"Japanese", dob:"1985-01-11", active:false, wdc:0, wins:0, entries:36},
+  {name:"Sebastien Buemi", nationality:"Swiss", dob:"1988-10-31", active:false, wdc:0, wins:0, entries:55},
+  {name:"Jaime Alguersuari", nationality:"Spanish", dob:"1990-03-23", active:false, wdc:0, wins:0, entries:46},
+  {name:"Vitaly Petrov", nationality:"Russian", dob:"1984-09-08", active:false, wdc:0, wins:0, entries:57},
+  {name:"Narain Karthikeyan", nationality:"Indian", dob:"1977-01-14", active:false, wdc:0, wins:0, entries:46},
+  {name:"Pedro de la Rosa", nationality:"Spanish", dob:"1971-02-24", active:false, wdc:0, wins:0, entries:105},
+  {name:"Tiago Monteiro", nationality:"Portuguese", dob:"1976-07-24", active:false, wdc:0, wins:0, entries:37},
+  {name:"Christijan Albers", nationality:"Dutch", dob:"1979-04-16", active:false, wdc:0, wins:0, entries:46},
+  {name:"Patrick Friesacher", nationality:"Austrian", dob:"1980-09-26", active:false, wdc:0, wins:0, entries:11},
+  {name:"Robert Doornbos", nationality:"Dutch", dob:"1981-09-23", active:false, wdc:0, wins:0, entries:11},
+  {name:"Yuji Ide", nationality:"Japanese", dob:"1975-01-21", active:false, wdc:0, wins:0, entries:4},
+  {name:"Franck Montagny", nationality:"French", dob:"1978-01-05", active:false, wdc:0, wins:0, entries:7},
+  {name:"Sakon Yamamoto", nationality:"Japanese", dob:"1982-07-09", active:false, wdc:0, wins:0, entries:21},
+
+  // ===== 1990s Drivers =====
+  {name:"Mika Hakkinen", nationality:"Finnish", dob:"1968-09-28", active:false, wdc:2, wins:20, entries:161},
+  {name:"Damon Hill", nationality:"British", dob:"1960-09-17", active:false, wdc:1, wins:22, entries:115},
+  {name:"Jacques Villeneuve", nationality:"Canadian", dob:"1971-04-09", active:false, wdc:1, wins:11, entries:163},
+  {name:"Eddie Irvine", nationality:"British", dob:"1965-11-10", active:false, wdc:0, wins:4, entries:147},
+  {name:"Heinz-Harald Frentzen", nationality:"German", dob:"1967-05-18", active:false, wdc:0, wins:3, entries:156},
+  {name:"Gerhard Berger", nationality:"Austrian", dob:"1959-08-27", active:false, wdc:0, wins:10, entries:210},
+  {name:"Jean Alesi", nationality:"French", dob:"1964-06-11", active:false, wdc:0, wins:1, entries:201},
+  {name:"Mika Salo", nationality:"Finnish", dob:"1966-11-30", active:false, wdc:0, wins:0, entries:109},
+  {name:"Alexander Wurz", nationality:"Austrian", dob:"1974-02-15", active:false, wdc:0, wins:0, entries:69},
+  {name:"Johnny Herbert", nationality:"British", dob:"1964-06-25", active:false, wdc:0, wins:3, entries:160},
+  {name:"Jos Verstappen", nationality:"Dutch", dob:"1972-03-04", active:false, wdc:0, wins:0, entries:106},
+  {name:"Martin Brundle", nationality:"British", dob:"1959-06-01", active:false, wdc:0, wins:0, entries:158},
+  {name:"Riccardo Patrese", nationality:"Italian", dob:"1954-04-17", active:false, wdc:0, wins:6, entries:256},
+  {name:"Michele Alboreto", nationality:"Italian", dob:"1956-12-23", active:false, wdc:0, wins:5, entries:194},
+  {name:"Thierry Boutsen", nationality:"Belgian", dob:"1957-07-13", active:false, wdc:0, wins:3, entries:163},
+  {name:"Alessandro Nannini", nationality:"Italian", dob:"1959-07-07", active:false, wdc:0, wins:1, entries:76},
+  {name:"Stefano Modena", nationality:"Italian", dob:"1963-05-12", active:false, wdc:0, wins:0, entries:70},
+  {name:"Pierluigi Martini", nationality:"Italian", dob:"1961-04-23", active:false, wdc:0, wins:0, entries:118},
+  {name:"Ivan Capelli", nationality:"Italian", dob:"1963-05-24", active:false, wdc:0, wins:0, entries:93},
+  {name:"Mark Blundell", nationality:"British", dob:"1966-04-08", active:false, wdc:0, wins:0, entries:61},
+  {name:"Ukyo Katayama", nationality:"Japanese", dob:"1963-05-29", active:false, wdc:0, wins:0, entries:95},
+  {name:"Aguri Suzuki", nationality:"Japanese", dob:"1960-09-08", active:false, wdc:0, wins:0, entries:65},
+  {name:"Gianni Morbidelli", nationality:"Italian", dob:"1968-01-13", active:false, wdc:0, wins:0, entries:67},
+  {name:"JJ Lehto", nationality:"Finnish", dob:"1966-01-31", active:false, wdc:0, wins:0, entries:62},
+  {name:"Eric Bernard", nationality:"French", dob:"1964-08-24", active:false, wdc:0, wins:0, entries:45},
+  {name:"Emanuele Pirro", nationality:"Italian", dob:"1962-01-12", active:false, wdc:0, wins:0, entries:37},
+  {name:"Nicola Larini", nationality:"Italian", dob:"1964-03-19", active:false, wdc:0, wins:0, entries:49},
+  {name:"Mauricio Gugelmin", nationality:"Brazilian", dob:"1963-04-20", active:false, wdc:0, wins:0, entries:74},
+  {name:"Andrea de Cesaris", nationality:"Italian", dob:"1959-05-31", active:false, wdc:0, wins:0, entries:208},
+  {name:"Derek Warwick", nationality:"British", dob:"1954-08-27", active:false, wdc:0, wins:0, entries:146},
+  {name:"Satoru Nakajima", nationality:"Japanese", dob:"1953-02-23", active:false, wdc:0, wins:0, entries:74},
+  {name:"Philippe Alliot", nationality:"French", dob:"1954-07-27", active:false, wdc:0, wins:0, entries:109},
+  {name:"Luis Perez-Sala", nationality:"Spanish", dob:"1959-05-15", active:false, wdc:0, wins:0, entries:26},
+  {name:"Stefan Johansson", nationality:"Swedish", dob:"1956-09-08", active:false, wdc:0, wins:0, entries:79},
+
+  // ===== 1980s Drivers =====
+  {name:"Ayrton Senna", nationality:"Brazilian", dob:"1960-03-21", active:false, wdc:3, wins:41, entries:161},
+  {name:"Alain Prost", nationality:"French", dob:"1955-02-24", active:false, wdc:4, wins:51, entries:199},
+  {name:"Nelson Piquet", nationality:"Brazilian", dob:"1952-08-17", active:false, wdc:3, wins:23, entries:204},
+  {name:"Nigel Mansell", nationality:"British", dob:"1953-08-08", active:false, wdc:1, wins:31, entries:187},
+  {name:"Keke Rosberg", nationality:"Finnish", dob:"1948-12-06", active:false, wdc:1, wins:5, entries:114},
+  {name:"Elio de Angelis", nationality:"Italian", dob:"1958-03-26", active:false, wdc:0, wins:2, entries:108},
+  {name:"Rene Arnoux", nationality:"French", dob:"1948-07-04", active:false, wdc:0, wins:7, entries:149},
+  {name:"Patrick Tambay", nationality:"French", dob:"1949-06-25", active:false, wdc:0, wins:2, entries:114},
+  {name:"Jacques Laffite", nationality:"French", dob:"1943-11-21", active:false, wdc:0, wins:6, entries:176},
+  {name:"Didier Pironi", nationality:"French", dob:"1952-03-26", active:false, wdc:0, wins:3, entries:70},
+  {name:"Gilles Villeneuve", nationality:"Canadian", dob:"1950-01-18", active:false, wdc:0, wins:6, entries:67},
+  {name:"John Watson", nationality:"British", dob:"1946-05-04", active:false, wdc:0, wins:5, entries:152},
+  {name:"Carlos Reutemann", nationality:"Argentine", dob:"1942-04-12", active:false, wdc:0, wins:12, entries:146},
+  {name:"Niki Lauda", nationality:"Austrian", dob:"1949-02-22", active:false, wdc:3, wins:25, entries:171},
+  {name:"Mario Andretti", nationality:"American", dob:"1940-02-28", active:false, wdc:1, wins:12, entries:128},
+  {name:"Alan Jones", nationality:"Australian", dob:"1946-11-02", active:false, wdc:1, wins:12, entries:116},
+  {name:"Jody Scheckter", nationality:"South African", dob:"1950-01-29", active:false, wdc:1, wins:10, entries:112},
+  {name:"Emerson Fittipaldi", nationality:"Brazilian", dob:"1946-12-12", active:false, wdc:2, wins:14, entries:144},
+  {name:"James Hunt", nationality:"British", dob:"1947-08-29", active:false, wdc:1, wins:10, entries:92},
+  {name:"Ronnie Peterson", nationality:"Swedish", dob:"1944-02-14", active:false, wdc:0, wins:10, entries:123},
+  {name:"Jacky Ickx", nationality:"Belgian", dob:"1945-01-01", active:false, wdc:0, wins:8, entries:114},
+  {name:"Clay Regazzoni", nationality:"Swiss", dob:"1939-09-05", active:false, wdc:0, wins:5, entries:132},
+  {name:"Francois Cevert", nationality:"French", dob:"1944-02-25", active:false, wdc:0, wins:1, entries:46},
+  {name:"Jochen Mass", nationality:"German", dob:"1946-09-30", active:false, wdc:0, wins:1, entries:105},
+  {name:"Tom Pryce", nationality:"British", dob:"1949-06-11", active:false, wdc:0, wins:0, entries:42},
+  {name:"Vittorio Brambilla", nationality:"Italian", dob:"1937-11-11", active:false, wdc:0, wins:1, entries:74},
+  {name:"Carlos Pace", nationality:"Brazilian", dob:"1944-10-06", active:false, wdc:0, wins:1, entries:72},
+  {name:"Jean-Pierre Jarier", nationality:"French", dob:"1946-07-10", active:false, wdc:0, wins:0, entries:134},
+  {name:"Patrick Depailler", nationality:"French", dob:"1944-08-09", active:false, wdc:0, wins:2, entries:95},
+  {name:"Jean-Pierre Jabouille", nationality:"French", dob:"1942-10-01", active:false, wdc:0, wins:2, entries:49},
+  {name:"Rene Arnoux", nationality:"French", dob:"1948-07-04", active:false, wdc:0, wins:7, entries:149},
+  {name:"Michele Alboreto", nationality:"Italian", dob:"1956-12-23", active:false, wdc:0, wins:5, entries:194},
+  {name:"Teo Fabi", nationality:"Italian", dob:"1955-03-09", active:false, wdc:0, wins:0, entries:64},
+  {name:"Marc Surer", nationality:"Swiss", dob:"1951-09-18", active:false, wdc:0, wins:0, entries:82},
+  {name:"Manfred Winkelhock", nationality:"German", dob:"1951-10-06", active:false, wdc:0, wins:0, entries:47},
+  {name:"Eddie Cheever", nationality:"American", dob:"1958-01-10", active:false, wdc:0, wins:0, entries:132},
+  {name:"Bruno Giacomelli", nationality:"Italian", dob:"1952-09-10", active:false, wdc:0, wins:1, entries:69},
+  {name:"Piercarlo Ghinzani", nationality:"Italian", dob:"1952-01-16", active:false, wdc:0, wins:0, entries:76},
+  {name:"Brian Henton", nationality:"British", dob:"1946-09-19", active:false, wdc:0, wins:0, entries:19},
+  {name:"Jonathan Palmer", nationality:"British", dob:"1956-11-07", active:false, wdc:0, wins:0, entries:83},
+  {name:"Philippe Streiff", nationality:"French", dob:"1955-06-26", active:false, wdc:0, wins:0, entries:53},
+  {name:"Christian Danner", nationality:"German", dob:"1958-04-04", active:false, wdc:0, wins:0, entries:36},
+
+  // ===== 1970s Drivers =====
+  {name:"Jackie Stewart", nationality:"British", dob:"1939-06-11", active:false, wdc:3, wins:27, entries:99},
+  {name:"Denny Hulme", nationality:"New Zealander", dob:"1936-06-18", active:false, wdc:1, wins:8, entries:112},
+  {name:"Jack Brabham", nationality:"Australian", dob:"1926-04-02", active:false, wdc:3, wins:14, entries:123},
+  {name:"Graham Hill", nationality:"British", dob:"1929-02-15", active:false, wdc:2, wins:14, entries:176},
+  {name:"Jochen Rindt", nationality:"Austrian", dob:"1942-04-18", active:false, wdc:1, wins:6, entries:60},
+  {name:"John Surtees", nationality:"British", dob:"1934-02-11", active:false, wdc:1, wins:6, entries:111},
+  {name:"Jim Clark", nationality:"British", dob:"1936-03-04", active:false, wdc:2, wins:25, entries:72},
+  {name:"Chris Amon", nationality:"New Zealander", dob:"1943-07-20", active:false, wdc:0, wins:0, entries:96},
+  {name:"Pedro Rodriguez", nationality:"Mexican", dob:"1940-01-18", active:false, wdc:0, wins:2, entries:55},
+  {name:"Jo Siffert", nationality:"Swiss", dob:"1936-07-07", active:false, wdc:0, wins:2, entries:96},
+  {name:"Dan Gurney", nationality:"American", dob:"1931-04-13", active:false, wdc:0, wins:4, entries:86},
+  {name:"Bruce McLaren", nationality:"New Zealander", dob:"1937-08-30", active:false, wdc:0, wins:4, entries:100},
+  {name:"Mike Hailwood", nationality:"British", dob:"1940-04-02", active:false, wdc:0, wins:0, entries:50},
+  {name:"Howden Ganley", nationality:"New Zealander", dob:"1941-12-24", active:false, wdc:0, wins:0, entries:35},
+  {name:"Henri Pescarolo", nationality:"French", dob:"1942-09-25", active:false, wdc:0, wins:0, entries:57},
+  {name:"Jean-Pierre Beltoise", nationality:"French", dob:"1937-04-26", active:false, wdc:0, wins:0, entries:85},
+  {name:"Peter Revson", nationality:"American", dob:"1939-02-27", active:false, wdc:0, wins:2, entries:30},
+  {name:"Arturo Merzario", nationality:"Italian", dob:"1943-03-11", active:false, wdc:0, wins:0, entries:57},
+  {name:"Nanni Galli", nationality:"Italian", dob:"1940-10-02", active:false, wdc:0, wins:0, entries:17},
+  {name:"Wilson Fittipaldi", nationality:"Brazilian", dob:"1943-12-25", active:false, wdc:0, wins:0, entries:35},
+  {name:"Rolf Stommelen", nationality:"German", dob:"1943-07-11", active:false, wdc:0, wins:0, entries:54},
+  {name:"Mark Donohue", nationality:"American", dob:"1937-03-18", active:false, wdc:0, wins:0, entries:14},
+  {name:"Tony Brise", nationality:"British", dob:"1952-03-28", active:false, wdc:0, wins:0, entries:10},
+  {name:"Hans-Joachim Stuck", nationality:"German", dob:"1951-01-01", active:false, wdc:0, wins:0, entries:74},
+  {name:"Harald Ertl", nationality:"Austrian", dob:"1948-08-31", active:false, wdc:0, wins:0, entries:19},
+  {name:"Brett Lunger", nationality:"American", dob:"1945-11-14", active:false, wdc:0, wins:0, entries:34},
+  {name:"Patrick Neve", nationality:"Belgian", dob:"1949-10-13", active:false, wdc:0, wins:0, entries:10},
+  {name:"Alex Ribeiro", nationality:"Brazilian", dob:"1948-11-07", active:false, wdc:0, wins:0, entries:10},
+  {name:"Gunnar Nilsson", nationality:"Swedish", dob:"1948-11-20", active:false, wdc:0, wins:0, entries:31},
+  {name:"Riccardo Patrese", nationality:"Italian", dob:"1954-04-17", active:false, wdc:0, wins:6, entries:256},
+  {name:"Derek Daly", nationality:"Irish", dob:"1953-03-11", active:false, wdc:0, wins:0, entries:49},
+  {name:"Hector Rebaque", nationality:"Mexican", dob:"1956-02-05", active:false, wdc:0, wins:0, entries:41},
+  {name:"Jan Lammers", nationality:"Dutch", dob:"1956-06-02", active:false, wdc:0, wins:0, entries:23},
+  {name:"Ricardo Zunino", nationality:"Argentine", dob:"1949-04-13", active:false, wdc:0, wins:0, entries:10},
+  {name:"Eliseo Salazar", nationality:"Chilean", dob:"1954-11-14", active:false, wdc:0, wins:0, entries:24},
+  {name:"Chico Serra", nationality:"Brazilian", dob:"1957-02-03", active:false, wdc:0, wins:0, entries:18},
+  {name:"Slim Borgudd", nationality:"Swedish", dob:"1946-11-25", active:false, wdc:0, wins:0, entries:10},
+  {name:"Raul Boesel", nationality:"Brazilian", dob:"1957-12-04", active:false, wdc:0, wins:0, entries:23},
+  {name:"Roberto Guerrero", nationality:"Colombian", dob:"1958-11-16", active:false, wdc:0, wins:0, entries:21},
+  {name:"Danny Sullivan", nationality:"American", dob:"1950-03-09", active:false, wdc:0, wins:0, entries:15},
+
+  // ===== 1960s & Earlier Drivers =====
+  {name:"Juan Manuel Fangio", nationality:"Argentine", dob:"1911-06-24", active:false, wdc:5, wins:24, entries:51},
+  {name:"Alberto Ascari", nationality:"Italian", dob:"1918-07-13", active:false, wdc:2, wins:13, entries:32},
+  {name:"Stirling Moss", nationality:"British", dob:"1929-09-17", active:false, wdc:0, wins:16, entries:66},
+  {name:"Mike Hawthorn", nationality:"British", dob:"1929-04-10", active:false, wdc:1, wins:3, entries:45},
+  {name:"Phil Hill", nationality:"American", dob:"1927-04-20", active:false, wdc:1, wins:3, entries:48},
+  {name:"Wolfgang von Trips", nationality:"German", dob:"1928-05-04", active:false, wdc:0, wins:2, entries:27},
+  {name:"Richie Ginther", nationality:"American", dob:"1930-08-05", active:false, wdc:0, wins:1, entries:52},
+  {name:"Lorenzo Bandini", nationality:"Italian", dob:"1935-12-21", active:false, wdc:0, wins:1, entries:42},
+  {name:"Tony Brooks", nationality:"British", dob:"1932-02-25", active:false, wdc:0, wins:6, entries:38},
+  {name:"Maurice Trintignant", nationality:"French", dob:"1917-10-30", active:false, wdc:0, wins:2, entries:81},
+  {name:"Luigi Musso", nationality:"Italian", dob:"1924-07-28", active:false, wdc:0, wins:1, entries:24},
+  {name:"Peter Collins", nationality:"British", dob:"1931-11-06", active:false, wdc:0, wins:3, entries:32},
+  {name:"Luigi Villoresi", nationality:"Italian", dob:"1909-05-16", active:false, wdc:0, wins:0, entries:31},
+  {name:"Jose Froilan Gonzalez", nationality:"Argentine", dob:"1922-10-05", active:false, wdc:0, wins:2, entries:26},
+  {name:"Piero Taruffi", nationality:"Italian", dob:"1906-10-12", active:false, wdc:0, wins:1, entries:18},
+  {name:"Giuseppe Farina", nationality:"Italian", dob:"1906-10-30", active:false, wdc:1, wins:5, entries:33},
+  {name:"Luigi Fagioli", nationality:"Italian", dob:"1898-06-09", active:false, wdc:1, wins:1, entries:7},
+  {name:"Innes Ireland", nationality:"British", dob:"1930-06-12", active:false, wdc:0, wins:1, entries:50},
+  {name:"Jo Bonnier", nationality:"Swedish", dob:"1930-01-31", active:false, wdc:0, wins:1, entries:104},
+  {name:"Masten Gregory", nationality:"American", dob:"1932-02-29", active:false, wdc:0, wins:0, entries:38},
+  {name:"Cliff Allison", nationality:"British", dob:"1932-02-08", active:false, wdc:0, wins:0, entries:16},
+  {name:"Roy Salvadori", nationality:"British", dob:"1922-05-12", active:false, wdc:0, wins:0, entries:47},
+  {name:"Harry Schell", nationality:"American", dob:"1921-06-29", active:false, wdc:0, wins:0, entries:56},
+  {name:"Jean Behra", nationality:"French", dob:"1921-02-16", active:false, wdc:0, wins:0, entries:52},
+  {name:"Stuart Lewis-Evans", nationality:"British", dob:"1930-04-20", active:false, wdc:0, wins:0, entries:14},
+  {name:"Ron Flockhart", nationality:"British", dob:"1923-06-16", active:false, wdc:0, wins:0, entries:13},
+  {name:"Jack Fairman", nationality:"British", dob:"1913-03-15", active:false, wdc:0, wins:0, entries:12},
+  {name:"Olivier Gendebien", nationality:"Belgian", dob:"1924-01-12", active:false, wdc:0, wins:0, entries:14},
+  {name:"Willy Mairesse", nationality:"Belgian", dob:"1928-10-01", active:false, wdc:0, wins:0, entries:12},
+  {name:"Carel Godin de Beaufort", nationality:"Dutch", dob:"1934-04-10", active:false, wdc:0, wins:0, entries:28},
+  {name:"Trevor Taylor", nationality:"British", dob:"1936-12-26", active:false, wdc:0, wins:0, entries:27},
+  {name:"Giancarlo Baghetti", nationality:"Italian", dob:"1934-12-25", active:false, wdc:0, wins:1, entries:21},
+  {name:"Ludovico Scarfiotti", nationality:"Italian", dob:"1933-10-18", active:false, wdc:0, wins:1, entries:10},
+  {name:"Mike Spence", nationality:"British", dob:"1936-12-30", active:false, wdc:0, wins:0, entries:36},
+  {name:"Bob Anderson", nationality:"British", dob:"1931-05-19", active:false, wdc:0, wins:0, entries:25},
+  {name:"Peter Arundell", nationality:"British", dob:"1933-11-08", active:false, wdc:0, wins:0, entries:11},
+  {name:"Mike Parkes", nationality:"British", dob:"1931-09-24", active:false, wdc:0, wins:0, entries:6},
+  {name:"Richard Attwood", nationality:"British", dob:"1940-04-04", active:false, wdc:0, wins:0, entries:16},
+  {name:"Piers Courage", nationality:"British", dob:"1942-05-27", active:false, wdc:0, wins:0, entries:27},
+  {name:"Pedro de la Rosa", nationality:"Spanish", dob:"1971-02-24", active:false, wdc:0, wins:0, entries:105},
+  {name:"Jackie Oliver", nationality:"British", dob:"1942-08-14", active:false, wdc:0, wins:0, entries:50},
+
+  // ===== More drivers from all eras to ensure comprehensive coverage =====
+  {name:"Derek Bell", nationality:"British", dob:"1941-10-31", active:false, wdc:0, wins:0, entries:9},
+  {name:"Andrea de Adamich", nationality:"Italian", dob:"1941-10-03", active:false, wdc:0, wins:0, entries:30},
+  {name:"Tim Schenken", nationality:"Australian", dob:"1943-09-26", active:false, wdc:0, wins:0, entries:34},
+  {name:"Dave Walker", nationality:"Australian", dob:"1941-06-10", active:false, wdc:0, wins:0, entries:11},
+  {name:"George Follmer", nationality:"American", dob:"1934-01-27", active:false, wdc:0, wins:0, entries:12},
+  {name:"Tom Belso", nationality:"Danish", dob:"1942-08-27", active:false, wdc:0, wins:0, entries:2},
+  {name:"David Hobbs", nationality:"British", dob:"1939-06-09", active:false, wdc:0, wins:0, entries:7},
+  {name:"Brian Redman", nationality:"British", dob:"1937-03-09", active:false, wdc:0, wins:0, entries:12},
+  {name:"David Purley", nationality:"British", dob:"1945-01-26", active:false, wdc:0, wins:0, entries:7},
+  {name:"Vern Schuppan", nationality:"Australian", dob:"1943-03-19", active:false, wdc:0, wins:0, entries:9},
+  {name:"Lella Lombardi", nationality:"Italian", dob:"1941-03-26", active:false, wdc:0, wins:0, entries:12},
+  {name:"Bob Evans", nationality:"British", dob:"1947-06-11", active:false, wdc:0, wins:0, entries:10},
+  {name:"John Nicholson", nationality:"New Zealander", dob:"1941-10-06", active:false, wdc:0, wins:0, entries:1},
+  {name:"Gijs van Lennep", nationality:"Dutch", dob:"1942-03-16", active:false, wdc:0, wins:0, entries:8},
+  {name:"Guy Edwards", nationality:"British", dob:"1942-12-30", active:false, wdc:0, wins:0, entries:11},
+  {name:"Larry Perkins", nationality:"Australian", dob:"1950-03-18", active:false, wdc:0, wins:0, entries:11},
+  {name:"Rupert Keegan", nationality:"British", dob:"1955-02-26", active:false, wdc:0, wins:0, entries:25},
+  {name:"Emilio de Villota", nationality:"Spanish", dob:"1946-07-26", active:false, wdc:0, wins:0, entries:2},
+  {name:"Boy Hayje", nationality:"Dutch", dob:"1949-05-03", active:false, wdc:0, wins:0, entries:3},
+  {name:"Michael Bleekemolen", nationality:"Dutch", dob:"1949-10-02", active:false, wdc:0, wins:0, entries:1},
+  {name:"Divina Galica", nationality:"British", dob:"1944-08-13", active:false, wdc:0, wins:0, entries:0},
+  {name:"Beppe Gabbiani", nationality:"Italian", dob:"1957-01-02", active:false, wdc:0, wins:0, entries:3},
+  {name:"Nigel Mansell", nationality:"British", dob:"1953-08-08", active:false, wdc:1, wins:31, entries:187},
+  {name:"Corrado Fabi", nationality:"Italian", dob:"1961-04-12", active:false, wdc:0, wins:0, entries:12},
+  {name:"Johnny Cecotto", nationality:"Venezuelan", dob:"1956-01-25", active:false, wdc:0, wins:0, entries:18},
+  {name:"Kenny Acheson", nationality:"British", dob:"1957-11-27", active:false, wdc:0, wins:0, entries:3},
+  {name:"Roberto Moreno", nationality:"Brazilian", dob:"1959-02-11", active:false, wdc:0, wins:0, entries:42},
+  {name:"Allen Berg", nationality:"Canadian", dob:"1961-08-01", active:false, wdc:0, wins:0, entries:9},
+  {name:"Alex Caffi", nationality:"Italian", dob:"1964-03-18", active:false, wdc:0, wins:0, entries:56},
+  {name:"Yannick Dalmas", nationality:"French", dob:"1961-07-28", active:false, wdc:0, wins:0, entries:24},
+  {name:"Julian Bailey", nationality:"British", dob:"1961-10-09", active:false, wdc:0, wins:0, entries:7},
+  {name:"Gabriele Tarquini", nationality:"Italian", dob:"1962-03-02", active:false, wdc:0, wins:0, entries:38},
+  {name:"Volker Weidler", nationality:"German", dob:"1962-03-18", active:false, wdc:0, wins:0, entries:10},
+  {name:"Olivier Grouillard", nationality:"French", dob:"1958-09-02", active:false, wdc:0, wins:0, entries:41},
+  {name:"Paolo Barilla", nationality:"Italian", dob:"1961-04-20", active:false, wdc:0, wins:0, entries:9},
+  {name:"Gregor Foitek", nationality:"Swiss", dob:"1965-03-27", active:false, wdc:0, wins:0, entries:7},
+  {name:"Bernd Schneider", nationality:"German", dob:"1964-07-20", active:false, wdc:0, wins:0, entries:9},
+  {name:"Bertrand Gachot", nationality:"Belgian", dob:"1962-12-23", active:false, wdc:0, wins:0, entries:47},
+  {name:"Eric van de Poele", nationality:"Belgian", dob:"1961-09-30", active:false, wdc:0, wins:0, entries:5},
+  {name:"Emanuele Naspetti", nationality:"Italian", dob:"1968-02-24", active:false, wdc:0, wins:0, entries:6},
+  {name:"Paul Belmondo", nationality:"French", dob:"1963-04-23", active:false, wdc:0, wins:0, entries:7},
+  {name:"Damon Hill", nationality:"British", dob:"1960-09-17", active:false, wdc:1, wins:22, entries:115},
+  {name:"Karl Wendlinger", nationality:"Austrian", dob:"1968-12-20", active:false, wdc:0, wins:0, entries:41},
+  {name:"Michael Andretti", nationality:"American", dob:"1962-10-05", active:false, wdc:0, wins:0, entries:13},
+  {name:"Fabrizio Barbazza", nationality:"Italian", dob:"1963-04-02", active:false, wdc:0, wins:0, entries:8},
+  {name:"Alessandro Zanardi", nationality:"Italian", dob:"1966-10-23", active:false, wdc:0, wins:0, entries:41},
+  {name:"Luca Badoer", nationality:"Italian", dob:"1971-01-25", active:false, wdc:0, wins:0, entries:51},
+  {name:"Andrea Montermini", nationality:"Italian", dob:"1964-05-30", active:false, wdc:0, wins:0, entries:20},
+  {name:"Roland Ratzenberger", nationality:"Austrian", dob:"1960-07-04", active:false, wdc:0, wins:0, entries:1},
+  {name:"David Brabham", nationality:"Australian", dob:"1965-09-05", active:false, wdc:0, wins:0, entries:24},
+  {name:"Jean-Christophe Boullion", nationality:"French", dob:"1969-12-28", active:false, wdc:0, wins:0, entries:11},
+  {name:"Pedro Diniz", nationality:"Brazilian", dob:"1970-05-22", active:false, wdc:0, wins:0, entries:98},
+  {name:"Taki Inoue", nationality:"Japanese", dob:"1963-09-05", active:false, wdc:0, wins:0, entries:18},
+  {name:"Massimiliano Papis", nationality:"Italian", dob:"1969-10-03", active:false, wdc:0, wins:0, entries:7},
+  {name:"Ricardo Rosset", nationality:"Brazilian", dob:"1968-07-27", active:false, wdc:0, wins:0, entries:33},
+  {name:"Jan Magnussen", nationality:"Danish", dob:"1973-07-04", active:false, wdc:0, wins:0, entries:25},
+  {name:"Norberto Fontana", nationality:"Argentine", dob:"1975-01-20", active:false, wdc:0, wins:0, entries:4},
+  {name:"Toranosuke Takagi", nationality:"Japanese", dob:"1974-02-12", active:false, wdc:0, wins:0, entries:32},
+  {name:"Ricardo Zonta", nationality:"Brazilian", dob:"1976-03-23", active:false, wdc:0, wins:0, entries:37},
+  {name:"Marc Gene", nationality:"Spanish", dob:"1974-03-29", active:false, wdc:0, wins:0, entries:36},
+  {name:"Gaston Mazzacane", nationality:"Argentine", dob:"1975-05-08", active:false, wdc:0, wins:0, entries:21},
+  {name:"Luciano Burti", nationality:"Brazilian", dob:"1975-03-05", active:false, wdc:0, wins:0, entries:15},
+  {name:"Tomas Enge", nationality:"Czech", dob:"1976-09-11", active:false, wdc:0, wins:0, entries:3},
+  {name:"Enrique Bernoldi", nationality:"Brazilian", dob:"1978-10-19", active:false, wdc:0, wins:0, entries:28},
+  {name:"Tarso Marques", nationality:"Brazilian", dob:"1976-01-19", active:false, wdc:0, wins:0, entries:24},
+  {name:"Alex Yoong", nationality:"Malaysian", dob:"1976-07-20", active:false, wdc:0, wins:0, entries:14},
+  {name:"Allan McNish", nationality:"British", dob:"1969-12-29", active:false, wdc:0, wins:0, entries:16},
+  {name:"Anthony Davidson", nationality:"British", dob:"1979-04-18", active:false, wdc:0, wins:0, entries:24},
+  {name:"Justin Wilson", nationality:"British", dob:"1978-07-31", active:false, wdc:0, wins:0, entries:16},
+  {name:"Nicolas Kiesa", nationality:"Danish", dob:"1978-03-03", active:false, wdc:0, wins:0, entries:5},
+  {name:"Ralph Firman", nationality:"Irish", dob:"1975-05-20", active:false, wdc:0, wins:0, entries:14},
+  {name:"Markus Winkelhock", nationality:"German", dob:"1980-06-13", active:false, wdc:0, wins:0, entries:1},
+  {name:"Adrian Sutil", nationality:"German", dob:"1983-01-11", active:false, wdc:0, wins:0, entries:128},
+  {name:"Kazuki Nakajima", nationality:"Japanese", dob:"1985-01-11", active:false, wdc:0, wins:0, entries:36},
+  {name:"Romain Grosjean", nationality:"French", dob:"1986-04-17", active:false, wdc:0, wins:0, entries:179},
+  {name:"Nico Hulkenberg", nationality:"German", dob:"1987-08-19", active:false, wdc:0, wins:0, entries:227},
+  {name:"Kevin Magnussen", nationality:"Danish", dob:"1992-10-05", active:false, wdc:0, wins:0, entries:185},
+  {name:"Daniil Kvyat", nationality:"Russian", dob:"1994-04-26", active:false, wdc:0, wins:0, entries:110},
+  {name:"Marcus Ericsson", nationality:"Swedish", dob:"1990-09-02", active:false, wdc:0, wins:0, entries:97},
+  {name:"Felipe Nasr", nationality:"Brazilian", dob:"1992-08-21", active:false, wdc:0, wins:0, entries:39},
+  {name:"Will Stevens", nationality:"British", dob:"1991-06-28", active:false, wdc:0, wins:0, entries:18},
+  {name:"Roberto Merhi", nationality:"Spanish", dob:"1991-03-22", active:false, wdc:0, wins:0, entries:13},
+  {name:"Alexander Rossi", nationality:"American", dob:"1991-09-25", active:false, wdc:0, wins:0, entries:5},
+];
+
+// Deduplicate by name (keep first occurrence)
+const seen = new Set();
+const DRIVERS = ALL_DRIVERS.filter(d => {
+  const key = d.name.toLowerCase();
+  if (seen.has(key)) return false;
+  seen.add(key);
+  return true;
+});
+
+// ============================================================
+// Nationality to Flag Emoji Mapping
+// ============================================================
+const FLAG_MAP = {
+  "British": "🇬🇧", "German": "🇩🇪", "Italian": "🇮🇹", "French": "🇫🇷",
+  "Dutch": "🇳🇱", "Spanish": "🇪🇸", "Brazilian": "🇧🇷", "Australian": "🇦🇺",
+  "Finnish": "🇫🇮", "American": "🇺🇸", "Canadian": "🇨🇦", "Japanese": "🇯🇵",
+  "Mexican": "🇲🇽", "Swiss": "🇨🇭", "Swedish": "🇸🇪", "Austrian": "🇦🇹",
+  "Belgian": "🇧🇪", "Argentine": "🇦🇷", "Colombian": "🇨🇴", "South African": "🇿🇦",
+  "New Zealander": "🇳🇿", "Russian": "🇷🇺", "Polish": "🇵🇱", "Danish": "🇩🇰",
+  "Monegasque": "🇲🇨", "Venezuelan": "🇻🇪", "Indian": "🇮🇳", "Chinese": "🇨🇳",
+  "Thai": "🇹🇭", "Malaysian": "🇲🇾", "Indonesian": "🇮🇩", "Chilean": "🇨🇱",
+  "Irish": "🇮🇪", "Portuguese": "🇵🇹", "Czech": "🇨🇿", "Hungarian": "🇭🇺",
+};
+
+function getFlag(nationality) {
+  return FLAG_MAP[nationality] || "🏁";
+}
+
+// ============================================================
+// Game State
+// ============================================================
+const MAX_GUESSES = 8;
+let targetDriver = null;
+let guesses = [];
+let gameOver = false;
+let currentMode = 'all';
+let stats = { played: 0, wins: 0, streak: 0, totalGuesses: 0 };
+
+// Load stats from localStorage
+try {
+  const saved = localStorage.getItem('f1game_stats');
+  if (saved) stats = JSON.parse(saved);
+} catch(e) {}
+
+function saveStats() {
+  try { localStorage.setItem('f1game_stats', JSON.stringify(stats)); } catch(e) {}
+}
+
+// ============================================================
+// DOM Elements
+// ============================================================
+const gameBoard = document.getElementById('gameBoard');
+const driverInput = document.getElementById('driverInput');
+const submitBtn = document.getElementById('submitBtn');
+const autocompleteDropdown = document.getElementById('autocompleteDropdown');
+const gameStatus = document.getElementById('gameStatus');
+const resultOverlay = document.getElementById('resultOverlay');
+const resultCard = document.getElementById('resultCard');
+const modeSelector = document.getElementById('modeSelector');
+const statPlayed = document.getElementById('statPlayed');
+const statWin = document.getElementById('statWin');
+const statStreak = document.getElementById('statStreak');
+const statAvg = document.getElementById('statAvg');
+
+// ============================================================
+// Compute Age
+// ============================================================
+function computeAge(dob) {
+  const today = new Date();
+  const birth = new Date(dob);
+  let age = today.getFullYear() - birth.getFullYear();
+  const m = today.getMonth() - birth.getMonth();
+  if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--;
+  return age;
+}
+
+// ============================================================
+// Get Drivers for Mode
+// ============================================================
+function getDriversForMode(mode) {
+  let filtered = [...DRIVERS];
+  switch(mode) {
+    case '2000s':
+      // Drivers born 1970 or later (typically active in 2000s)
+      filtered = filtered.filter(d => new Date(d.dob).getFullYear() >= 1970);
+      break;
+    case '1970s':
+      // Drivers born 1940 or later (typically active 1970s+)
+      filtered = filtered.filter(d => new Date(d.dob).getFullYear() >= 1940);
+      break;
+    case 'winners':
+      filtered = filtered.filter(d => d.wins > 0);
+      break;
+    case 'all':
+    default:
+      break;
+  }
+  return filtered;
+}
+
+// ============================================================
+// Pick Random Target
+// ============================================================
+function pickTarget() {
+  const pool = getDriversForMode(currentMode);
+  const idx = Math.floor(Math.random() * pool.length);
+  targetDriver = pool[idx];
+}
+
+// ============================================================
+// Update Stats Display
+// ============================================================
+function updateStatsDisplay() {
+  statPlayed.textContent = stats.played;
+  statWin.textContent = stats.wins;
+  statStreak.textContent = stats.streak;
+  statAvg.textContent = stats.played > 0
+    ? (stats.totalGuesses / stats.played).toFixed(1)
+    : '-';
+}
+
+// ============================================================
+// Render Game Board
+// ============================================================
+function renderBoard() {
+  // Clear board but keep header
+  const rows = gameBoard.querySelectorAll('.guess-row:not(.header-row)');
+  rows.forEach(r => r.remove());
+
+  // Render past guesses
+  guesses.forEach((guess, idx) => {
+    renderGuessRow(guess);
+  });
+
+  // Render empty placeholder rows
+  const remaining = MAX_GUESSES - guesses.length;
+  for (let i = 0; i < remaining; i++) {
+    const row = document.createElement('div');
+    row.className = 'guess-row';
+    for (let j = 0; j < 7; j++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell placeholder';
+      cell.textContent = j === 0 ? '---' : '-';
+      row.appendChild(cell);
+    }
+    gameBoard.appendChild(row);
+  }
+}
+
+function renderGuessRow(guess) {
+  const row = document.createElement('div');
+  row.className = 'guess-row';
+
+  // Driver name
+  const nameCell = document.createElement('div');
+  nameCell.className = 'cell name-cell';
+  nameCell.textContent = guess.name;
+  nameCell.classList.add(guess.name === targetDriver.name ? 'correct' : 'wrong');
+  row.appendChild(nameCell);
+
+  // Age
+  const ageCell = document.createElement('div');
+  ageCell.className = 'cell';
+  const age = computeAge(guess.dob);
+  const targetAge = computeAge(targetDriver.dob);
+  if (age === targetAge) {
+    ageCell.textContent = age;
+    ageCell.classList.add('correct');
+  } else if (Math.abs(age - targetAge) <= 3) {
+    ageCell.innerHTML = `${age} <span class="arrow">${age > targetAge ? '⬇️' : '⬆️'}</span>`;
+    ageCell.classList.add('partial');
+  } else {
+    ageCell.innerHTML = `${age} <span class="arrow">${age > targetAge ? '⬇️' : '⬆️'}</span>`;
+    ageCell.classList.add('wrong');
+  }
+  row.appendChild(ageCell);
+
+  // Active
+  const activeCell = document.createElement('div');
+  activeCell.className = 'cell';
+  activeCell.textContent = guess.active ? 'Yes' : 'No';
+  activeCell.classList.add(guess.active === targetDriver.active ? 'correct' : 'wrong');
+  row.appendChild(activeCell);
+
+  // WDC
+  const wdcCell = document.createElement('div');
+  wdcCell.className = 'cell';
+  if (guess.wdc === targetDriver.wdc) {
+    wdcCell.textContent = guess.wdc;
+    wdcCell.classList.add('correct');
+  } else if (Math.abs(guess.wdc - targetDriver.wdc) <= 1 && guess.wdc !== targetDriver.wdc) {
+    wdcCell.innerHTML = `${guess.wdc} <span class="arrow">${guess.wdc > targetDriver.wdc ? '⬇️' : '⬆️'}</span>`;
+    wdcCell.classList.add('partial');
+  } else {
+    wdcCell.innerHTML = `${guess.wdc} <span class="arrow">${guess.wdc > targetDriver.wdc ? '⬇️' : '⬆️'}</span>`;
+    wdcCell.classList.add('wrong');
+  }
+  row.appendChild(wdcCell);
+
+  // Wins
+  const winsCell = document.createElement('div');
+  winsCell.className = 'cell';
+  if (guess.wins === targetDriver.wins) {
+    winsCell.textContent = guess.wins;
+    winsCell.classList.add('correct');
+  } else if (Math.abs(guess.wins - targetDriver.wins) <= 5 && guess.wins !== targetDriver.wins) {
+    winsCell.innerHTML = `${guess.wins} <span class="arrow">${guess.wins > targetDriver.wins ? '⬇️' : '⬆️'}</span>`;
+    winsCell.classList.add('partial');
+  } else {
+    winsCell.innerHTML = `${guess.wins} <span class="arrow">${guess.wins > targetDriver.wins ? '⬇️' : '⬆️'}</span>`;
+    winsCell.classList.add('wrong');
+  }
+  row.appendChild(winsCell);
+
+  // Nationality
+  const natCell = document.createElement('div');
+  natCell.className = 'cell';
+  natCell.innerHTML = `${getFlag(guess.nationality)} ${guess.nationality}`;
+  natCell.classList.add(guess.nationality === targetDriver.nationality ? 'correct' : 'wrong');
+  row.appendChild(natCell);
+
+  // Entries
+  const entriesCell = document.createElement('div');
+  entriesCell.className = 'cell';
+  if (guess.entries === targetDriver.entries) {
+    entriesCell.textContent = guess.entries;
+    entriesCell.classList.add('correct');
+  } else if (Math.abs(guess.entries - targetDriver.entries) <= 20 && guess.entries !== targetDriver.entries) {
+    entriesCell.innerHTML = `${guess.entries} <span class="arrow">${guess.entries > targetDriver.entries ? '⬇️' : '⬆️'}</span>`;
+    entriesCell.classList.add('partial');
+  } else {
+    entriesCell.innerHTML = `${guess.entries} <span class="arrow">${guess.entries > targetDriver.entries ? '⬇️' : '⬆️'}</span>`;
+    entriesCell.classList.add('wrong');
+  }
+  row.appendChild(entriesCell);
+
+  gameBoard.appendChild(row);
+}
+
+// ============================================================
+// Autocomplete Logic
+// ============================================================
+let autocompleteIndex = -1;
+let filteredDrivers = [];
+
+function updateAutocomplete(query) {
+  const pool = getDriversForMode(currentMode);
+  const usedNames = new Set(guesses.map(g => g.name.toLowerCase()));
+
+  if (!query || query.trim() === '') {
+    filteredDrivers = pool.filter(d => !usedNames.has(d.name.toLowerCase())).slice(0, 20);
+  } else {
+    const q = query.toLowerCase().trim();
+    // Match: starts with query, or contains query as substring
+    filteredDrivers = pool
+      .filter(d => {
+        const name = d.name.toLowerCase();
+        return name.includes(q) && !usedNames.has(name);
+      })
+      .sort((a, b) => {
+        const aStarts = a.name.toLowerCase().startsWith(q);
+        const bStarts = b.name.toLowerCase().startsWith(q);
+        if (aStarts && !bStarts) return -1;
+        if (!aStarts && bStarts) return 1;
+        return 0;
+      })
+      .slice(0, 20);
+  }
+
+  autocompleteIndex = -1;
+  renderAutocomplete();
+}
+
+function renderAutocomplete() {
+  autocompleteDropdown.innerHTML = '';
+
+  if (filteredDrivers.length === 0) {
+    autocompleteDropdown.classList.add('visible');
+    if (driverInput.value.trim()) {
+      const item = document.createElement('div');
+      item.className = 'autocomplete-item';
+      item.innerHTML = '<span style="color:#a0a0b0;width:100%;text-align:center">😕 No matching drivers found</span>';
+      autocompleteDropdown.appendChild(item);
+    } else {
+      const item = document.createElement('div');
+      item.className = 'autocomplete-item';
+      item.innerHTML = '<span style="color:#a0a0b0;width:100%;text-align:center">📋 All available drivers have been guessed!</span>';
+      autocompleteDropdown.appendChild(item);
+    }
+    return;
+  }
+
+  autocompleteDropdown.classList.add('visible');
+
+  filteredDrivers.forEach((d, idx) => {
+    const item = document.createElement('div');
+    item.className = 'autocomplete-item';
+    if (idx === autocompleteIndex) item.classList.add('active');
+    item.innerHTML = `
+      <span class="flag">${getFlag(d.nationality)}</span>
+      <span class="driver-name">${highlightMatch(d.name, driverInput.value)}</span>
+    `;
+    item.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      selectAndSubmit(d);
+    });
+    item.addEventListener('mouseenter', () => {
+      autocompleteIndex = idx;
+      renderAutocomplete();
+    });
+    autocompleteDropdown.appendChild(item);
+  });
+}
+
+function highlightMatch(name, query) {
+  if (!query || !query.trim()) return name;
+  const q = query.toLowerCase().trim();
+  const idx = name.toLowerCase().indexOf(q);
+  if (idx === -1) return name;
+  return name.slice(0, idx) + '<strong style="color:#e10600">' + name.slice(idx, idx + q.length) + '</strong>' + name.slice(idx + q.length);
+}
+
+function selectDriver(driver) {
+  driverInput.value = driver.name;
+  autocompleteDropdown.classList.remove('visible');
+  submitBtn.disabled = false;
+  submitBtn.focus();
+}
+
+function selectAndSubmit(driver) {
+  driverInput.value = driver.name;
+  autocompleteDropdown.classList.remove('visible');
+  submitBtn.disabled = false;
+  submitGuess();
+}
+
+// ============================================================
+// Submit Guess
+// ============================================================
+function submitGuess() {
+  if (gameOver) return;
+
+  const name = driverInput.value.trim();
+  const pool = getDriversForMode(currentMode);
+  const driver = pool.find(d => d.name.toLowerCase() === name.toLowerCase());
+
+  if (!driver) {
+    driverInput.style.borderColor = '#e74c3c';
+    setTimeout(() => { driverInput.style.borderColor = ''; }, 800);
+    return;
+  }
+
+  // Check if already guessed
+  if (guesses.some(g => g.name.toLowerCase() === driver.name.toLowerCase())) {
+    driverInput.style.borderColor = '#f39c12';
+    setTimeout(() => { driverInput.style.borderColor = ''; }, 800);
+    return;
+  }
+
+  guesses.push(driver);
+  renderBoard();
+
+  // Check win/lose
+  if (driver.name === targetDriver.name) {
+    endGame(true);
+    return;
+  }
+
+  if (guesses.length >= MAX_GUESSES) {
+    endGame(false);
+    return;
+  }
+
+  // Update status
+  gameStatus.innerHTML = `Guesses remaining: <span class="remaining">${MAX_GUESSES - guesses.length}</span>`;
+
+  // Reset input
+  driverInput.value = '';
+  driverInput.focus();
+  submitBtn.disabled = true;
+  autocompleteDropdown.classList.remove('visible');
+  filteredDrivers = [];
+  updateAutocomplete(''); // Refresh dropdown with all available drivers
+}
+
+function endGame(won) {
+  gameOver = true;
+  driverInput.disabled = true;
+  submitBtn.disabled = true;
+  autocompleteDropdown.classList.remove('visible');
+
+  // Update stats
+  stats.played++;
+  if (won) {
+    stats.wins++;
+    stats.streak++;
+    stats.totalGuesses += guesses.length;
+  } else {
+    stats.streak = 0;
+  }
+  saveStats();
+  updateStatsDisplay();
+
+  // Show result
+  gameStatus.innerHTML = won
+    ? `🎉 <span style="color:#2ecc71;font-weight:700">Correct!</span> You found the driver in ${guesses.length} guess${guesses.length > 1 ? 'es' : ''}!`
+    : `😞 <span style="color:#e74c3c;font-weight:700">Game Over!</span> You've used all ${MAX_GUESSES} guesses.`;
+
+  const age = computeAge(targetDriver.dob);
+  resultCard.innerHTML = `
+    <h2 class="${won ? 'win' : 'lose'}">${won ? '🏆 You Win!' : '😞 Game Over'}</h2>
+    <div class="answer">${getFlag(targetDriver.nationality)} ${targetDriver.name}</div>
+    <div class="answer-details">
+      <div>📅 <span>Age:</span> ${age} (born ${targetDriver.dob})</div>
+      <div>🟢 <span>Active:</span> ${targetDriver.active ? 'Yes' : 'No'}</div>
+      <div>🏆 <span>World Championships:</span> ${targetDriver.wdc}</div>
+      <div>🏁 <span>Race Wins:</span> ${targetDriver.wins}</div>
+      <div>🌍 <span>Nationality:</span> ${targetDriver.nationality}</div>
+      <div>🔢 <span>Grand Prix Entries:</span> ${targetDriver.entries}</div>
+    </div>
+    <div style="font-size:0.85rem;color:var(--text-secondary);margin-top:8px">
+      ${won ? `Solved in ${guesses.length} / ${MAX_GUESSES} guesses` : 'Better luck next time!'}
+    </div>
+    <button class="play-again-btn" onclick="startNewGame()">🔄 Play Again</button>
+  `;
+  resultOverlay.classList.add('visible');
+}
+
+// ============================================================
+// Start New Game
+// ============================================================
+function startNewGame() {
+  pickTarget();
+  guesses = [];
+  gameOver = false;
+  driverInput.value = '';
+  driverInput.disabled = false;
+  submitBtn.disabled = true;
+  autocompleteDropdown.classList.remove('visible');
+  filteredDrivers = [];
+  resultOverlay.classList.remove('visible');
+  gameStatus.innerHTML = `Guesses remaining: <span class="remaining">${MAX_GUESSES}</span>`;
+
+  renderBoard();
+  updateAutocomplete('');
+  driverInput.focus();
+
+  console.log('🎯 Target driver:', targetDriver.name); // Debug - remove in production
+}
+
+// ============================================================
+// Event Listeners
+// ============================================================
+driverInput.addEventListener('input', () => {
+  const query = driverInput.value;
+  updateAutocomplete(query);
+  submitBtn.disabled = query.trim() === '';
+});
+
+driverInput.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    autocompleteIndex = Math.min(autocompleteIndex + 1, filteredDrivers.length - 1);
+    renderAutocomplete();
+    return;
+  }
+  if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    autocompleteIndex = Math.max(autocompleteIndex - 1, -1);
+    renderAutocomplete();
+    return;
+  }
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    if (autocompleteIndex >= 0 && autocompleteIndex < filteredDrivers.length) {
+      selectDriver(filteredDrivers[autocompleteIndex]);
+    }
+    if (driverInput.value.trim() && !autocompleteDropdown.classList.contains('visible')) {
+      submitGuess();
+    }
+    return;
+  }
+  if (e.key === 'Escape') {
+    autocompleteDropdown.classList.remove('visible');
+    autocompleteIndex = -1;
+  }
+});
+
+submitBtn.addEventListener('click', submitGuess);
+
+// Show autocomplete on input focus
+driverInput.addEventListener('focus', () => {
+  if (!gameOver) {
+    updateAutocomplete(driverInput.value);
+    autocompleteDropdown.classList.add('visible');
+  }
+});
+
+// Close autocomplete when clicking outside
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('#inputArea')) {
+    autocompleteDropdown.classList.remove('visible');
+  }
+});
+
+// Give up with Escape (only when dropdown is hidden)
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !gameOver && guesses.length > 0
+      && !autocompleteDropdown.classList.contains('visible')) {
+    if (confirm('Are you sure you want to give up? The target driver will be revealed.')) {
+      endGame(false);
+    }
+  }
+});
+
+// Mode selector
+modeSelector.addEventListener('click', (e) => {
+  if (e.target.classList.contains('mode-btn')) {
+    modeSelector.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    e.target.classList.add('active');
+    currentMode = e.target.dataset.mode;
+    startNewGame();
+  }
+});
+
+// Result overlay click to close (only on overlay background)
+resultOverlay.addEventListener('click', (e) => {
+  if (e.target === resultOverlay) {
+    startNewGame();
+  }
+});
+
+// ============================================================
+// Initialize Game
+// ============================================================
+function init() {
+  updateStatsDisplay();
+  pickTarget();
+  renderBoard();
+  updateAutocomplete('');
+  driverInput.disabled = false;
+  console.log('🎯 Target driver:', targetDriver.name); // Debug - remove in production
+}
+
+init();
+</script>
+</body>
+</html>
